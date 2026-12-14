@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=EasyPaint
+Name=Pulgarte
 Comment=Pintar con la pantalla táctil
-Exec=easypaint
-Icon=easypaint
+Exec=pulgarte
+Icon=pulgarte
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;
 StartupNotify=true

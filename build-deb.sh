@@ -3,17 +3,17 @@
 # (así también funciona en Fedora sin herramientas de Debian).
 set -e
 cd "$(dirname "$0")"
-SPEC=packaging/rpm/easypaint.spec
+SPEC=packaging/rpm/pulgarte.spec
 VER=$(awk '/^Version:/{print $2}' "$SPEC")
 REL=$(awk '/^Release:/{sub(/%.*/,"",$2);print $2}' "$SPEC")
-PKG="easypaint_${VER}-${REL}_all.deb"
+PKG="pulgarte_${VER}-${REL}_all.deb"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 R="$T/root"
-install -Dm644 src/index.html   "$R/usr/share/easypaint/index.html"
-install -Dm755 src/easypaint        "$R/usr/bin/easypaint"
-install -Dm644 src/easypaint.desktop "$R/usr/share/applications/easypaint.desktop"
-install -Dm644 src/easypaint.svg    "$R/usr/share/icons/hicolor/scalable/apps/easypaint.svg"
+install -Dm644 src/index.html   "$R/usr/share/pulgarte/index.html"
+install -Dm755 src/pulgarte        "$R/usr/bin/pulgarte"
+install -Dm644 src/pulgarte.desktop "$R/usr/share/applications/pulgarte.desktop"
+install -Dm644 src/pulgarte.svg    "$R/usr/share/icons/hicolor/scalable/apps/pulgarte.svg"
 mkdir -p "$R/DEBIAN" dist
 SIZE=$(du -sk --exclude=DEBIAN "$R" | cut -f1)
 sed -e "s/@VERSION@/${VER}-${REL}/" -e "s/@SIZE@/${SIZE}/" packaging/deb/control > "$R/DEBIAN/control"

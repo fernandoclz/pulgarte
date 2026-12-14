@@ -1,6 +1,6 @@
 #!/bin/sh
-# Abre EasyPaint como ventana de aplicación en el primer navegador Chromium disponible.
-PAGE="file:///usr/share/easypaint/index.html"
+# Abre Pulgarte como ventana de aplicación en el primer navegador Chromium disponible.
+PAGE="file:///usr/share/pulgarte/index.html"
 for b in brave-browser google-chrome-stable google-chrome chromium-browser chromium microsoft-edge; do
   if command -v "$b" >/dev/null 2>&1; then exec "$b" --app="$PAGE" "$@"; fi
 done
