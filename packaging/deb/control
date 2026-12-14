@@ -1,0 +1,13 @@
+Package: paint
+Version: @VERSION@
+Architecture: all
+Maintainer: Fernando Chang Liu Zhang <fernandoclz@users.noreply.github.com>
+Installed-Size: @SIZE@
+Section: graphics
+Priority: optional
+Recommends: brave-browser | chromium | google-chrome-stable
+Homepage: https://github.com/fernandoclz/easypaint-in-linux
+Description: Paint táctil: el grosor del trazo sigue al tamaño del dedo
+ Aplicación de dibujo para pantallas táctiles. El grosor del trazo depende
+ del tamaño de contacto del dedo, de la presión del lápiz o de la velocidad.
+ Se abre como ventana de aplicación de un navegador basado en Chromium.

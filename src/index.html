@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paint táctil</title>
+<meta name="claude:search" content="Una aplicación de pintura para pantalla táctil donde el grosor del trazo depende de cuánto se aplasta el dedo, de la presión del lápiz o de la velocidad. Se dibuja con varios dedos a la vez sobre una hoja blanca, con paleta de colores, goma, deshacer y un medidor en vivo del tamaño del contacto. Parecida a Paint o a un bloc de dibujo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9d4cc,#1d1b19);--bar:light-dark(#2b2724,#0f0e0d);--ink:light-dark(#1d1b19,#ece8e2);--bink:#f3efe9;--acc:#ff5a36;--paper:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--bar);color:var(--bink);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:20px;margin:0 6px 0 0;font-weight:700;line-height:1.05}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;outline-offset:2px}
+.sw[aria-pressed=true]{border-color:var(--bink);box-shadow:0 0 0 2px var(--bar) inset}
+button{font:500 15px Rubik,system-ui,sans-serif;min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#45403b;color:var(--bink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible,.sw:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{font-size:14px;display:flex;gap:6px;align-items:center}
+input[type=range]{width:110px;accent-color:var(--acc)}
+input[type=color]{width:40px;height:36px;border:0;padding:0;background:none;cursor:pointer}
+select{font:15px Rubik,system-ui,sans-serif;min-height:40px;border-radius:10px;border:0;background:#45403b;color:var(--bink);padding:0 8px}
+main{flex:1;position:relative;margin:12px max(16px,env(safe-area-inset-left,0px)) 0;border-radius:6px 6px 0 0;overflow:hidden;background:var(--paper);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#meter{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:14px}
+.bar{width:160px;height:12px;border-radius:6px;background:light-dark(#bfb8ae,#3a3632);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .05s}
+#msg{margin-left:auto;opacity:.8}
+b{font-weight:700}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Paint táctil</h1>
+  <div class="grp" id="pal" role="group" aria-label="Colores"></div>
+  <input type="color" id="pick" value="#1d1b19" aria-label="Otro color">
+  <div class="grp">
+    <button id="eraser" aria-pressed="false">Goma</button>
+    <label for="size">Grosor <input type="range" id="size" min="2" max="80" value="18"></label>
+    <select id="mode" aria-label="Qué controla el grosor">
+      <option value="auto">Grosor: automático</option>
+      <option value="contact">Grosor: tamaño del dedo</option>
+      <option value="speed">Grosor: velocidad</option>
+      <option value="fixed">Grosor: fijo</option>
+    </select>
+  </div>
+  <div class="grp">
+    <button id="undo">Deshacer</button>
+    <button id="redo">Rehacer</button>
+    <button id="clear">Borrar todo</button>
+    <button id="copy">Copiar imagen</button>
+  </div>
+</header>
+<main><canvas id="cv" aria-label="Lienzo de dibujo"></canvas></main>
+<div id="meter">
+  <span>Contacto: <b id="cval">—</b></span>
+  <div class="bar" aria-hidden="true"><i id="cbar"></i></div>
+  <span>Fuente: <b id="src">toca la pantalla</b></span>
+  <span id="msg"></span>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),main=document.querySelector('main');
+const colors=['#1d1b19','#ff5a36','#ffb400','#2bb24c','#1e88e5','#7b3fe4','#ff6fb5','#8a5a2b','#ffffff'];
+let color=colors[0],erasing=false;
+$('pal').innerHTML=colors.map((c,i)=>`<button class="sw" data-c="${c}" style="background:${c}${c==='#ffffff'?';box-shadow:0 0 0 1px #888 inset':''}" aria-label="Color ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+const setColor=c=>{color=c;erasing=false;$('eraser').setAttribute('aria-pressed','false');
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));};
+$('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)});
+$('pick').addEventListener('input',e=>setColor(e.target.value));
+$('eraser').addEventListener('click',()=>{erasing=!erasing;$('eraser').setAttribute('aria-pressed',erasing)});
+
+// remember settings
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+if(store.get('pt-size'))$('size').value=store.get('pt-size');
+if(store.get('pt-mode'))$('mode').value=store.get('pt-mode');
+$('size').addEventListener('change',()=>store.set('pt-size',$('size').value));
+$('mode').addEventListener('change',()=>store.set('pt-mode',$('mode').value));
+
+// canvas sizing, keeping content
+let dpr=1;
+function fit(){
+  const r=main.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+  if(cv.width===w&&cv.height===h)return;
+  const old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;
+  if(cv.width)old.getContext('2d').drawImage(cv,0,0);
+  cv.width=w;cv.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  if(old.width)ctx.drawImage(old,0,0);
+}
+const ro=new ResizeObserver(fit);ro.observe(main);
+
+// undo / redo
+const undo=[],redo=[];
+const snap=()=>ctx.getImageData(0,0,cv.width,cv.height);
+function pushUndo(){undo.push(snap());if(undo.length>30)undo.shift();redo.length=0}
+function restore(img){fit();ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.putImageData(img,0,0)}
+$('undo').addEventListener('click',()=>{if(!undo.length)return;redo.push(snap());restore(undo.pop());save()});
+$('redo').addEventListener('click',()=>{if(!redo.length)return;undo.push(snap());restore(redo.pop());save()});
+$('clear').addEventListener('click',()=>{pushUndo();ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);save()});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
+
+// contact size calibration: learns the range of your finger
+let cmin=Infinity,cmax=0,hasContact=false;
+function level(e){
+  const mode=$('mode').value;
+  if(e.pointerType==='pen'&&e.pressure>0&&mode!=='speed'&&mode!=='fixed') return {v:e.pressure,src:'presión del lápiz',raw:e.pressure.toFixed(2)};
+  const sz=Math.max(e.width||0,e.height||0);
+  if(e.pointerType==='touch'&&sz>1.5){
+    cmin=Math.min(cmin,sz);cmax=Math.max(cmax,sz);
+    if(cmax-cmin>2)hasContact=true;
+    if(hasContact&&(mode==='auto'||mode==='contact'))
+      return {v:Math.min(1,Math.max(0,(sz-cmin)/(cmax-cmin))),src:'tamaño del dedo',raw:sz.toFixed(1)+' px'};
+    if(mode==='contact')return {v:.5,src:'tamaño del dedo (calibrando: aprieta fuerte y suave)',raw:sz.toFixed(1)+' px'};
+  }
+  if(mode==='fixed')return {v:.5,src:'fijo',raw:'—'};
+  return null; // use speed
+}
+
+const strokes=new Map();
+function ui(v,src,raw){$('cval').textContent=raw;$('cbar').style.width=(v*100).toFixed(0)+'%';$('src').textContent=src}
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*dpr,y:(e.clientY-r.top)*dpr,t:e.timeStamp}}
+function widthFor(e,s,p){
+  const max=+$('size').value*dpr,min=Math.max(1,max*.12);
+  const L=level(e);let v;
+  if(L){v=L.v;ui(v,L.src,L.raw)}
+  else{const d=Math.hypot(p.x-s.x,p.y-s.y)/dpr,dt=Math.max(1,p.t-s.t),sp=d/dt;
+    v=Math.max(0,Math.min(1,1-sp/2.5));ui(v,'velocidad (lento = grueso)',sp.toFixed(2)+' px/ms')}
+  return min+(max-min)*v;
+}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();cv.setPointerCapture(e.pointerId);
+  if(!strokes.size)pushUndo();
+  const p=pt(e);const s={...p,w:0};s.w=widthFor(e,s,p);strokes.set(e.pointerId,s);
+  ctx.globalCompositeOperation='source-over';ctx.fillStyle=erasing?'#fff':color;
+  ctx.beginPath();ctx.arc(p.x,p.y,s.w/2,0,Math.PI*2);ctx.fill();
+});
+cv.addEventListener('pointermove',e=>{
+  const s=strokes.get(e.pointerId);
+  if(!s){ if(e.pointerType!=='mouse'){const L=level(e);if(L)ui(L.v,L.src,L.raw)} return }
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of (evs.length?evs:[e])){
+    const p=pt(ev);if(Math.hypot(p.x-s.x,p.y-s.y)<.5)continue;
+    const w=s.w*.75+widthFor(ev,s,p)*.25;
+    ctx.strokeStyle=erasing?'#fff':color;ctx.lineCap='round';ctx.lineWidth=w;
+    ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+    s.x=p.x;s.y=p.y;s.t=p.t;s.w=w;
+  }
+});
+const end=e=>{if(strokes.delete(e.pointerId)&&!strokes.size)save()};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// keep the drawing between visits (this browser only)
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set('pt-img',cv.toDataURL('image/png')),400)}
+function load(url){if(!url)return;const im=new Image();im.onload=()=>{fit();ctx.drawImage(im,0,0)};im.src=url}
+
+$('copy').addEventListener('click',()=>{
+  cv.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);msg('Imagen copiada')}
+    catch(err){msg('Tu navegador no permitió copiar la imagen')}});
+});
+let mT;function msg(t){$('msg').textContent=t;clearTimeout(mT);mT=setTimeout(()=>$('msg').textContent='',2500)}
+
+function start(data){fit();load(data&&data.img||store.get('pt-img'))}
+window.claude?.hot?.snapshot?.(()=>({img:cv.toDataURL('image/png')}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
