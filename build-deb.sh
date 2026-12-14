@@ -3,17 +3,17 @@
 # (así también funciona en Fedora sin herramientas de Debian).
 set -e
 cd "$(dirname "$0")"
-SPEC=packaging/rpm/paint.spec
+SPEC=packaging/rpm/easypaint.spec
 VER=$(awk '/^Version:/{print $2}' "$SPEC")
 REL=$(awk '/^Release:/{sub(/%.*/,"",$2);print $2}' "$SPEC")
-PKG="paint_${VER}-${REL}_all.deb"
+PKG="easypaint_${VER}-${REL}_all.deb"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 R="$T/root"
-install -Dm644 src/index.html   "$R/usr/share/paint/index.html"
-install -Dm755 src/paint        "$R/usr/bin/paint"
-install -Dm644 src/paint.desktop "$R/usr/share/applications/paint.desktop"
-install -Dm644 src/paint.svg    "$R/usr/share/icons/hicolor/scalable/apps/paint.svg"
+install -Dm644 src/index.html   "$R/usr/share/easypaint/index.html"
+install -Dm755 src/easypaint        "$R/usr/bin/easypaint"
+install -Dm644 src/easypaint.desktop "$R/usr/share/applications/easypaint.desktop"
+install -Dm644 src/easypaint.svg    "$R/usr/share/icons/hicolor/scalable/apps/easypaint.svg"
 mkdir -p "$R/DEBIAN" dist
 SIZE=$(du -sk --exclude=DEBIAN "$R" | cut -f1)
 sed -e "s/@VERSION@/${VER}-${REL}/" -e "s/@SIZE@/${SIZE}/" packaging/deb/control > "$R/DEBIAN/control"

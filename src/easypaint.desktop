@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Paint
+Name=EasyPaint
 Comment=Pintar con la pantalla táctil
-Exec=paint
-Icon=paint
+Exec=easypaint
+Icon=easypaint
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;
 StartupNotify=true

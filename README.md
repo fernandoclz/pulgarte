@@ -1,11 +1,11 @@
-# Paint
+# EasyPaint
 
 Aplicación de dibujo para pantallas táctiles en Linux. El grosor del trazo
 sigue a lo fuerte que apoyas el dedo.
 
 La mayoría de las pantallas táctiles de portátil no miden presión, pero sí el
 **tamaño del contacto**: al apretar más, la yema se aplasta y ocupa más área.
-Paint aprende el rango de tu dedo (aprieta un par de veces fuerte y suave) y
+EasyPaint aprende el rango de tu dedo (aprieta un par de veces fuerte y suave) y
 lo usa como presión. Con un lápiz activo usa la presión real, y si el navegador
 no entrega el tamaño del contacto, el grosor depende de la velocidad.
 
@@ -24,15 +24,15 @@ Descarga el paquete de tu distribución o constrúyelo tú (ver abajo).
 
 ```sh
 # Fedora / RHEL
-sudo dnf install ./dist/paint-1.0-1.*.noarch.rpm
+sudo dnf install ./dist/easypaint-1.0-1.*.noarch.rpm
 # Debian / Ubuntu
-sudo apt install ./dist/paint_1.0-1_all.deb
+sudo apt install ./dist/easypaint_1.0-1_all.deb
 ```
 
-Después ábrelo desde el menú de aplicaciones o con `paint`.
+Después ábrelo desde el menú de aplicaciones o con `easypaint`.
 
 Necesita un navegador basado en Chromium (Brave, Chrome, Chromium o Edge):
-Paint se abre como ventana de aplicación sin barras. Si no hay ninguno, se
+EasyPaint se abre como ventana de aplicación sin barras. Si no hay ninguno, se
 abre en Firefox.
 
 ## Construir los paquetes
@@ -49,10 +49,10 @@ Los paquetes quedan en `dist/`.
 | Ruta | Qué es |
 |---|---|
 | `src/index.html` | La aplicación (HTML, CSS y JS en un solo archivo) |
-| `src/paint` | Lanzador: busca un navegador Chromium y abre la app |
-| `src/paint.desktop` | Entrada del menú de aplicaciones |
-| `src/paint.svg` | Icono |
-| `packaging/rpm/paint.spec` | Receta del RPM; su `Version` y `Release` mandan también en el .deb |
+| `src/easypaint` | Lanzador: busca un navegador Chromium y abre la app |
+| `src/easypaint.desktop` | Entrada del menú de aplicaciones |
+| `src/easypaint.svg` | Icono |
+| `packaging/rpm/easypaint.spec` | Receta del RPM; su `Version` y `Release` mandan también en el .deb |
 | `packaging/deb/control` | Plantilla de control del .deb |
 
 ## Licencia
